@@ -33,15 +33,18 @@ area. The editor can be disabled in the settings, under *DavchaText*.
 
 ### Suggestions
 
-The list opens with Ctrl+Space, or by itself after 3 letters. Tab accepts a suggestion. Both can be
-changed in the settings, under *DavchaText*. The source of each suggestion is on its right.
+The list opens with Ctrl+Space, and Tab accepts a suggestion. The source of each suggestion is on its
+right.
 
-When the mouse moves over a text, its options are shown at the bottom right. They are saved in the
-workflow:
+When the mouse moves over a text, its options are shown at the bottom right. They are off by
+default, and saved in the workflow:
 
-- **Autocomplete**: the list opens by itself in this text. Ctrl+Space works anyway.
+- **Autocomplete**: the list also opens by itself in this text, after 3 letters.
 - **Learn**: the words typed in this text are learned.
 - **Edit…** opens the window of the snippets and words, also found in the settings.
+
+The number of letters and the key that accepts a suggestion can be changed in the settings, under
+*DavchaText*.
 
 #### Snippets
 
@@ -55,7 +58,7 @@ A snippet is a named text that can be inserted in any text widget.
 
 Words of 4 letters or more are learned, and suggested from 2 uses:
 
-- **Typed**: the words typed in the editors, or accepted from the list, that are still in the
+- **Typed**: the words typed in the texts with "Learn" on, or accepted from the list, that are still in the
   prompt when it is queued. Texts that are pasted or loaded are not learned.
 - **Generated**: the words of Show Text that don't come from a text of the prompt. Such a word
   becomes "Typed" once it is typed.

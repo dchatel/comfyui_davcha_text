@@ -46,7 +46,7 @@ export const completionSettings = [
         id: AUTO_OPEN,
         category: ["DavchaText", "Suggestions", "AutoOpen"],
         name: "Open suggestions automatically",
-        tooltip: "Ctrl+Space always opens them",
+        tooltip: "In the texts with Autocomplete on. Ctrl+Space opens them in any text.",
         type: "combo",
         options: [
             { text: "Never", value: 0 },

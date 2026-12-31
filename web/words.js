@@ -18,7 +18,7 @@ export const wordSettings = [
         id: LEARN,
         category: ["DavchaText", "Suggestions", "LearnWords"],
         name: "Learn words",
-        tooltip: "Typed: when a prompt is queued, the words typed for it. Generated: from Show Text.",
+        tooltip: "Typed: when a prompt is queued, the words typed in the texts with Learn on. Generated: from Show Text.",
         type: "combo",
         options: [
             { text: "Never", value: "never" },
