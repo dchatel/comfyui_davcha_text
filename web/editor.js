@@ -5,7 +5,7 @@ import {
 } from "./codemirror.js"
 import { completion, completionSettings } from "./completion.js"
 import { openDialog } from "./dialog.js"
-import { getOption, setField, setOption } from "./fields.js"
+import { getOption, isEnabled, setField, setOption } from "./fields.js"
 import { loadSnippets } from "./snippets.js"
 import { addTyped, forgetTyped, learnQueuedPrompts, loadWords } from "./words.js"
 
@@ -157,7 +157,7 @@ class Editor {
         element.addEventListener("pointermove", (e) => {
             // The browser also sends it when the page changes under a mouse that doesn't move
             const moved = position !== (position = `${e.clientX},${e.clientY}`)
-            if (!moved || element.classList.contains("davcha-text-hover")) return
+            if (!moved || !isEnabled() || element.classList.contains("davcha-text-hover")) return
             for (const { option, box } of boxes) box.checked = getOption(field, option)
             element.classList.add("davcha-text-hover")
         })

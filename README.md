@@ -44,7 +44,8 @@ default, and saved in the workflow:
 - **Edit…** opens the window of the snippets and words, also found in the settings.
 
 The number of letters and the key that accepts a suggestion can be changed in the settings, under
-*DavchaText*.
+*DavchaText*. "Enable autocompletion" turns all of this off: the list, the options over the texts, and
+the learning of words. The editor stays.
 
 #### Snippets
 

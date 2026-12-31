@@ -4,7 +4,7 @@ import {
     startCompletion, tooltips,
 } from "./codemirror.js"
 import { openDialog } from "./dialog.js"
-import { getField, getOption } from "./fields.js"
+import { ENABLED, getField, getOption, isEnabled } from "./fields.js"
 import { addSnippet, snippets } from "./snippets.js"
 import { MIN_USES, wordSettings, words } from "./words.js"
 
@@ -56,6 +56,14 @@ export const completionSettings = [
         ],
         defaultValue: 3,
     },
+    {
+        id: ENABLED,
+        category: ["DavchaText", "Suggestions", "Enabled"],
+        name: "Enable autocompletion",
+        tooltip: "Off: no suggestions, no options over the texts, and no words learned.",
+        type: "boolean",
+        defaultValue: true,
+    },
     { id: SORT, name: "Sort the suggestions by name", type: "hidden", defaultValue: false },
 ]
 
@@ -75,6 +83,7 @@ function suggestWords(typed) {
 }
 
 function suggest(context) {
+    if (!isEnabled()) return null
     const { state, pos, explicit } = context
     if (!state.selection.main.empty) {
         return explicit ? { from: pos, filter: false, options: [{ label: "Save selection as snippet…", apply: saveSelection }] } : null

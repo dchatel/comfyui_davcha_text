@@ -3,6 +3,9 @@ import { app } from "/scripts/app.js"
 // The text widgets shown by the editors, and their options. An option is off unless the node has a
 // property for it, so that it is saved in the workflow.
 
+export const ENABLED = "DavchaText.Autocompletion"
+export const isEnabled = () => app.extensionManager.setting.get(ENABLED)
+
 const fields = new WeakMap() // EditorView -> { key, nodeId, name }
 
 export const setField = (view, field) => fields.set(view, field)

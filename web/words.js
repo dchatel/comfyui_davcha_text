@@ -1,5 +1,6 @@
 import { app } from "/scripts/app.js"
 import { api } from "/scripts/api.js"
+import { isEnabled } from "./fields.js"
 import { readFile, showError, writeFile } from "./files.js"
 
 // The words typed in the editors, "Typed", and those only seen in Show Text, "Generated". "uses" is
@@ -97,7 +98,7 @@ function learn(known, found, source) {
 }
 
 export function learnGenerated(list) {
-    if (app.extensionManager.setting.get(LEARN) !== "both") return
+    if (!isEnabled() || app.extensionManager.setting.get(LEARN) !== "both") return
     change(() => {
         const known = entries()
         const added = list.map((text) => text.trim()).filter((text) => text && !texts.includes(hash(text)))
@@ -114,7 +115,7 @@ export function learnGenerated(list) {
 
 // Called for each change made by typing, with the changed part of the text and the words around it
 export function addTyped(key, text) {
-    if (app.extensionManager.setting.get(LEARN) === "never") return
+    if (!isEnabled() || app.extensionManager.setting.get(LEARN) === "never") return
     if (!typed.has(key)) typed.set(key, new Set())
     for (const word of wordsOf(text).keys()) typed.get(key).add(word)
 }
@@ -146,7 +147,7 @@ function learnTyped(prompt) {
             fieldWords.delete(key)
         }
     }
-    if (!found.size) return
+    if (!found.size || !isEnabled()) return
     change(() => {
         learn(entries(), found, "Typed")
         return true
