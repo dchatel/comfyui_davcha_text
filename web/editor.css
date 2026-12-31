@@ -1,0 +1,64 @@
+textarea[data-davcha-text] {
+    display: none !important;
+}
+
+.davcha-text {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    color: var(--input-text);
+    user-select: text;
+}
+
+.davcha-text[hidden] {
+    display: none;
+}
+
+.davcha-text-classic {
+    height: 100%;
+    background: var(--comfy-input-bg);
+}
+
+.davcha-text .cm-editor {
+    flex: 1;
+    min-width: 0;
+    outline: none;
+    font-size: var(--comfy-textarea-font-size);
+}
+
+.davcha-text .cm-editor .cm-scroller {
+    font-family: var(--davcha-text-font);
+    line-height: var(--davcha-text-line-height);
+}
+
+.davcha-text .cm-editor .cm-content {
+    padding: var(--davcha-text-padding);
+    caret-color: var(--input-text);
+}
+
+.davcha-text .cm-editor .cm-line {
+    padding: 0;
+}
+
+.davcha-text .cm-editor .cm-cursor {
+    border-left-color: var(--input-text);
+}
+
+.davcha-text .cm-editor .cm-selectionLayer .cm-selectionBackground {
+    background: rgb(90 140 255 / 40%) !important;
+}
+
+.davcha-text .cm-editor .cm-panels {
+    background: var(--comfy-menu-bg);
+    color: var(--input-text);
+    border-color: var(--border-color);
+}
+
+.davcha-text .cm-editor .cm-textfield,
+.davcha-text .cm-editor .cm-button {
+    background: var(--comfy-input-bg);
+    color: var(--input-text);
+    border: 1px solid var(--border-color);
+}
