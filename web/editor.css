@@ -65,7 +65,6 @@ textarea[data-davcha-text] {
 
 .cm-tooltip.davcha-text-list,
 .davcha-text-list .cm-completionInfo {
-    z-index: 1000;
     border: 1px solid var(--border-color);
     border-radius: 4px;
     background: var(--comfy-menu-bg);

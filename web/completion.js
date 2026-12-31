@@ -82,6 +82,12 @@ function openSnippets(view) {
     editSnippets()
 }
 
+// CodeMirror adds an element per editor to the parent of the lists. In the body, which is a grid,
+// they would cover the page.
+const listParent = document.createElement("div")
+listParent.style.cssText = "position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: 1000"
+document.body.append(listParent)
+
 const isOpen = (view) => currentCompletions(view.state).length > 0
 
 // CodeMirror ignores the keys right after the list opens: don't let Tab leave the text meanwhile
@@ -103,5 +109,5 @@ export const completion = [
     ]),
     autocompletion({ override: [suggest], defaultKeymap: false, icons: false, tooltipClass: () => "davcha-text-list" }),
     // Out of the node, which would cut the list
-    tooltips({ parent: document.body, position: "fixed" }),
+    tooltips({ parent: listParent, position: "fixed" }),
 ]
