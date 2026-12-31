@@ -77,7 +77,21 @@ textarea[data-davcha-text] {
 }
 
 .cm-tooltip.davcha-text-list > ul > li {
+    display: flex;
+    gap: 16px;
     padding: 3px 8px;
+}
+
+.davcha-text-list .cm-completionLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Where the suggestion comes from */
+.davcha-text-list .cm-completionDetail {
+    margin-left: auto;
+    font-style: normal;
+    opacity: 0.6;
 }
 
 .cm-tooltip.davcha-text-list > ul > li[aria-selected] {

@@ -72,7 +72,7 @@ function suggest(context) {
     const start = typed.toLowerCase()
     const options = snippets
         .filter(({ name }) => ` ${name.toLowerCase()}`.split(/[^\p{L}\p{N}_-]+/u).some((word) => word.startsWith(start)))
-        .map(({ name, text }) => ({ label: name, apply: text, info: text }))
+        .map(({ name, text }) => ({ label: name, detail: "Snippet", apply: text, info: text }))
     if (explicit && !options.length) options.push({ label: "Edit snippets…", apply: openSnippets })
     return { from: pos - typed.length, filter: false, options }
 }
