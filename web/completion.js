@@ -3,10 +3,13 @@ import {
     acceptCompletion, autocompletion, closeCompletion, currentCompletions, keymap, moveCompletionSelection,
     startCompletion, tooltips,
 } from "./codemirror.js"
-import { addSnippet, editSnippets, snippets } from "./snippets.js"
+import { openDialog } from "./dialog.js"
+import { addSnippet, snippets } from "./snippets.js"
+import { MIN_USES, wordSettings, words } from "./words.js"
 
 const AUTO_OPEN = "DavchaText.AutoOpen"
 const ACCEPT = "DavchaText.Accept"
+const SORT = "DavchaText.SortByName"
 const WORD = /[\p{L}\p{N}_-]+$/u
 
 const setting = (id) => app.extensionManager.setting.get(id)
@@ -15,16 +18,17 @@ export const completionSettings = [
     {
         id: "DavchaText.Snippets",
         category: ["DavchaText", "Suggestions", "Snippets"],
-        name: "Snippets",
+        name: "Snippets and words",
         type: () => {
             const button = document.createElement("button")
             button.className = "davcha-text-button"
-            button.textContent = "Edit snippets…"
-            button.onclick = editSnippets
+            button.textContent = "Edit snippets and words…"
+            button.onclick = openDialog
             return button
         },
         defaultValue: null,
     },
+    ...wordSettings,
     {
         id: ACCEPT,
         category: ["DavchaText", "Suggestions", "Accept"],
@@ -51,12 +55,22 @@ export const completionSettings = [
         ],
         defaultValue: 3,
     },
+    { id: SORT, name: "Sort the suggestions by name", type: "hidden", defaultValue: false },
 ]
 
 function saveSelection(view) {
     closeCompletion(view)
     const { from, to } = view.state.selection.main
     addSnippet(view.state.sliceDoc(from, to))
+}
+
+function suggestWords(typed) {
+    const start = typed.toLowerCase()
+    const capital = typed[0] !== start[0]
+    return words
+        .filter(({ word, uses }) => uses >= MIN_USES && word.length >= typed.length + 2 && word.toLowerCase().startsWith(start))
+        .sort((a, b) => (b.source === "Typed") - (a.source === "Typed") || b.uses - a.uses || a.word.localeCompare(b.word))
+        .map(({ word, source }) => ({ label: capital ? word[0].toUpperCase() + word.slice(1) : word, detail: source }))
 }
 
 function suggest(context) {
@@ -73,13 +87,15 @@ function suggest(context) {
     const options = snippets
         .filter(({ name }) => ` ${name.toLowerCase()}`.split(/[^\p{L}\p{N}_-]+/u).some((word) => word.startsWith(start)))
         .map(({ name, text }) => ({ label: name, detail: "Snippet", apply: text, info: text }))
+    if (typed) options.push(...suggestWords(typed))
+    if (setting(SORT)) options.sort((a, b) => a.label.localeCompare(b.label))
     if (explicit && !options.length) options.push({ label: "Edit snippets…", apply: openSnippets })
     return { from: pos - typed.length, filter: false, options }
 }
 
 function openSnippets(view) {
     closeCompletion(view)
-    editSnippets()
+    openDialog()
 }
 
 // CodeMirror adds an element per editor to the parent of the lists. In the body, which is a grid,
@@ -87,6 +103,20 @@ function openSnippets(view) {
 const listParent = document.createElement("div")
 listParent.style.cssText = "position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: 1000"
 document.body.append(listParent)
+
+const hasWords = (state) => currentCompletions(state).some(({ detail }) => detail === "Typed" || detail === "Generated")
+
+// Ctrl+Space in the open list changes the order
+function openOrSort(view) {
+    if (hasWords(view.state)) app.extensionManager.setting.set(SORT, !setting(SORT))
+    return startCompletion(view)
+}
+
+// The order is written under the list
+function listClass(state) {
+    if (!hasWords(state)) return "davcha-text-list"
+    return "davcha-text-list " + (setting(SORT) ? "davcha-text-by-name" : "davcha-text-by-uses")
+}
 
 const isOpen = (view) => currentCompletions(view.state).length > 0
 
@@ -98,7 +128,7 @@ const accept = (key) => (view) => {
 
 export const completion = [
     keymap.of([
-        { key: "Ctrl-Space", run: startCompletion },
+        { key: "Ctrl-Space", run: openOrSort },
         { key: "Escape", run: closeCompletion },
         { key: "ArrowDown", run: moveCompletionSelection(true) },
         { key: "ArrowUp", run: moveCompletionSelection(false) },
@@ -107,7 +137,7 @@ export const completion = [
         { key: "Tab", run: accept("tab") },
         { key: "Enter", run: accept("enter") },
     ]),
-    autocompletion({ override: [suggest], defaultKeymap: false, icons: false, tooltipClass: () => "davcha-text-list" }),
+    autocompletion({ override: [suggest], defaultKeymap: false, icons: false, tooltipClass: listClass }),
     // Out of the node, which would cut the list
     tooltips({ parent: listParent, position: "fixed" }),
 ]

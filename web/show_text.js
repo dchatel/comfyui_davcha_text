@@ -1,5 +1,6 @@
 import { app } from "/scripts/app.js"
 import { ComfyWidgets } from "/scripts/widgets.js"
+import { learnGenerated } from "./words.js"
 
 const TYPE = "DavchaShowText"
 const OLD_TYPE = "ShowText|pysssss"
@@ -49,6 +50,7 @@ app.registerExtension({
         nodeType.prototype.onExecuted = function (output) {
             onExecuted?.apply(this, arguments)
             show(this, output.text)
+            learnGenerated(output.text)
         }
         const configure = nodeType.prototype.configure
         nodeType.prototype.configure = function (data) {

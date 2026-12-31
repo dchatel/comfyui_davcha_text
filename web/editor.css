@@ -99,6 +99,23 @@ textarea[data-davcha-text] {
     color: var(--input-text);
 }
 
+.davcha-text-by-uses::after,
+.davcha-text-by-name::after {
+    display: block;
+    padding: 3px 8px;
+    border-top: 1px solid var(--border-color);
+    font-size: 11px;
+    opacity: 0.6;
+}
+
+.davcha-text-by-uses::after {
+    content: "Most used first. Ctrl+Space: sort by name";
+}
+
+.davcha-text-by-name::after {
+    content: "Sorted by name. Ctrl+Space: most used first";
+}
+
 .davcha-text-list .cm-completionInfo {
     max-height: 40vh;
     overflow: auto;
@@ -127,16 +144,74 @@ textarea[data-davcha-text] {
     background: rgb(0 0 0 / 50%);
 }
 
-.davcha-text-dialog h2 {
+.davcha-text-dialog nav,
+.davcha-text-toolbar {
+    display: flex;
+    gap: 8px;
+}
+
+.davcha-text-dialog button[aria-pressed="true"] {
+    background: rgb(90 140 255 / 40%);
+}
+
+.davcha-text-dialog button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.davcha-text-dialog section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+
+.davcha-text-dialog section[hidden] {
+    display: none;
+}
+
+.davcha-text-dialog section p {
     margin: 0;
-    font-size: 16px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.davcha-text-toolbar input {
+    flex: 1;
+}
+
+.davcha-text-dialog table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.davcha-text-dialog th {
+    position: sticky;
+    top: 0;
+    background: var(--comfy-menu-bg);
+    text-align: left;
+}
+
+.davcha-text-dialog th button {
+    padding: 4px 0;
+    border: none;
+    background: none;
+}
+
+.davcha-text-dialog td {
+    padding: 3px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.davcha-text-scroll {
+    overflow: auto;
 }
 
 .davcha-text-snippets {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    overflow: auto;
 }
 
 .davcha-text-snippet {
@@ -152,6 +227,7 @@ textarea[data-davcha-text] {
 
 .davcha-text-dialog input,
 .davcha-text-dialog textarea,
+.davcha-text-dialog select,
 .davcha-text-dialog button,
 .davcha-text-button {
     padding: 6px 10px;
@@ -171,8 +247,4 @@ textarea[data-davcha-text] {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-}
-
-.davcha-text-dialog footer button:first-child {
-    margin-right: auto;
 }

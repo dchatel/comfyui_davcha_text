@@ -31,18 +31,37 @@ pack.
 Read-only texts, the properties panel and the expanded editor of ComfyUI keep the core text
 area. The editor can be disabled in the settings, under *DavchaText*.
 
-### Snippets
+### Suggestions
+
+The list opens with Ctrl+Space, or by itself after 3 letters. Tab accepts a suggestion. Both can be
+changed in the settings, under *DavchaText*. The source of each suggestion is on its right.
+
+#### Snippets
 
 A snippet is a named text that can be inserted in any text widget.
 
 - To save one, select a text, press Ctrl+Space and accept "Save selection as snippet…".
 - To insert one, type the start of any word of its name, or press Ctrl+Space to see them all.
-- To change or delete them, use "Edit snippets…" in the settings.
+- To change or delete them, use "Edit snippets and words…" in the settings.
 
-The settings, under DavchaText, also choose after how many letters the list opens by itself (3 by
-default, or never) and whether Tab, Enter or both accept a suggestion (Tab by default).
+#### Words
 
-The snippets are kept in `user/default/davcha_text/snippets.json` in the ComfyUI folder.
+The words of 4 letters or more are learned from the prompts, and suggested once they are in 2
+different ones:
+
+- **Typed**: from the multiline texts of the prompts that are queued.
+- **Generated**: only seen in a Show Text node. Such a word becomes "Typed" once a queued prompt has
+  it.
+
+The most used words come first, the typed ones before the generated ones. In the open list,
+Ctrl+Space sorts by name instead, and back.
+
+"Edit snippets and words…" shows all the words with their source and uses, and can delete them. A
+deleted word can be learned again from new prompts. The setting "Learn words" chooses what is
+learned: typed and generated words, typed ones, or none.
+
+The snippets and the words stay on this machine, in `user/default/davcha_text/` in the ComfyUI
+folder.
 
 ## Show Text
 

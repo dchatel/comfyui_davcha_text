@@ -5,6 +5,7 @@ import {
 } from "./codemirror.js"
 import { completion, completionSettings } from "./completion.js"
 import { loadSnippets } from "./snippets.js"
+import { learnQueuedPrompts, loadWords } from "./words.js"
 
 // The core textarea stays in the page, hidden and in sync, since it is what ComfyUI and the other
 // extensions read and write. The editor is placed right after it.
@@ -276,6 +277,7 @@ app.registerExtension({
 
         ready = true
         toggle(app.extensionManager.setting.get(SETTING))
-        await loadSnippets()
+        learnQueuedPrompts()
+        await Promise.all([loadSnippets(), loadWords()])
     },
 })
