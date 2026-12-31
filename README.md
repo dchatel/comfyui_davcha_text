@@ -39,7 +39,7 @@ right.
 When the mouse moves over a text, its options are shown at the bottom right. They are off by
 default, and saved in the workflow:
 
-- **Autocomplete**: the list also opens by itself in this text, after 3 letters.
+- **Autocomplete**: the list also opens by itself in this text, after 3 letters or `<`.
 - **Learn**: the words typed in this text are learned.
 - **Edit…** opens the window of the snippets and words, also found in the settings.
 
@@ -73,6 +73,12 @@ learned: typed and generated words, typed ones, or none.
 
 The snippets and the words stay on this machine, in `user/default/davcha_text/` in the ComfyUI
 folder.
+
+#### References
+
+After `<`, the list has the names that some models give to their references: `<Picture 1>`,
+`<Subject 1>`, `<Video 1>` and `<Audio 1>` for MiniMax H3, `<image1>` for Qwen Image 2.1. Those already
+in the text come first, up to the next number.
 
 ## Show Text
 
