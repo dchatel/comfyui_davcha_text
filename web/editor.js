@@ -3,6 +3,8 @@ import {
     Annotation, EditorState, EditorView, defaultKeymap, drawSelection, history, historyKeymap,
     isolateHistory, keymap, moveLineDown, moveLineUp, placeholder, redo, search, searchKeymap,
 } from "./codemirror.js"
+import { completion, completionSettings } from "./completion.js"
+import { loadSnippets } from "./snippets.js"
 
 // The core textarea stays in the page, hidden and in sync, since it is what ComfyUI and the other
 // extensions read and write. The editor is placed right after it.
@@ -65,6 +67,7 @@ function createState(textarea) {
             EditorView.lineWrapping,
             search({ top: true }),
             placeholder(textarea.placeholder),
+            completion,
             // The history keymap only has it on Linux and macOS
             keymap.of([{ key: "Mod-Shift-z", run: redo, preventDefault: true }]),
             // Ctrl+Enter queues the prompt
@@ -238,6 +241,7 @@ function toggle(enabled) {
 app.registerExtension({
     name: "comfyui_davcha_text.editor",
     settings: [
+        ...completionSettings,
         {
             id: SETTING,
             category: ["DavchaText", "Editor", "Enabled"],
@@ -247,7 +251,7 @@ app.registerExtension({
             onChange: (enabled) => ready && toggle(enabled),
         },
     ],
-    setup() {
+    async setup() {
         const link = document.createElement("link")
         link.rel = "stylesheet"
         link.href = new URL("./editor.css", import.meta.url).href
@@ -267,10 +271,11 @@ app.registerExtension({
         // The canvas keeps the browser from moving the focus out of the editor
         document.addEventListener("mousedown", (e) => {
             const focused = document.activeElement?.closest(".davcha-text")
-            if (focused && !focused.contains(e.target)) document.activeElement.blur()
+            if (focused && !focused.contains(e.target) && !e.target.closest(".davcha-text-list")) document.activeElement.blur()
         }, true)
 
         ready = true
         toggle(app.extensionManager.setting.get(SETTING))
+        await loadSnippets()
     },
 })

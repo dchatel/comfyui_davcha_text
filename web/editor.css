@@ -62,3 +62,104 @@ textarea[data-davcha-text] {
     color: var(--input-text);
     border: 1px solid var(--border-color);
 }
+
+.cm-tooltip.davcha-text-list,
+.davcha-text-list .cm-completionInfo {
+    z-index: 1000;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--comfy-menu-bg);
+    color: var(--input-text);
+}
+
+.cm-tooltip.davcha-text-list > ul {
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.cm-tooltip.davcha-text-list > ul > li {
+    padding: 3px 8px;
+}
+
+.cm-tooltip.davcha-text-list > ul > li[aria-selected] {
+    background: rgb(90 140 255 / 40%);
+    color: var(--input-text);
+}
+
+.davcha-text-list .cm-completionInfo {
+    max-height: 40vh;
+    overflow: auto;
+    font-size: 12px;
+    white-space: pre-wrap;
+}
+
+.davcha-text-dialog {
+    margin: auto;
+    width: min(700px, 90vw);
+    max-height: 80vh;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--comfy-menu-bg);
+    color: var(--input-text);
+}
+
+.davcha-text-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.davcha-text-dialog::backdrop {
+    background: rgb(0 0 0 / 50%);
+}
+
+.davcha-text-dialog h2 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.davcha-text-snippets {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: auto;
+}
+
+.davcha-text-snippet {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+}
+
+.davcha-text-snippet textarea {
+    grid-column: 1 / -1;
+    resize: vertical;
+}
+
+.davcha-text-dialog input,
+.davcha-text-dialog textarea,
+.davcha-text-dialog button,
+.davcha-text-button {
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--comfy-input-bg);
+    color: var(--input-text);
+    font-size: 13px;
+}
+
+.davcha-text-dialog button,
+.davcha-text-button {
+    cursor: pointer;
+}
+
+.davcha-text-dialog footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.davcha-text-dialog footer button:first-child {
+    margin-right: auto;
+}

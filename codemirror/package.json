@@ -5,6 +5,7 @@
     "build": "esbuild index.js --bundle --minify --format=esm --legal-comments=none --banner:js=\"/* CodeMirror 6, MIT License, Copyright (C) 2018-2021 by Marijn Haverbeke and others. Built from ../codemirror. */\" --outfile=../web/codemirror.js"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.0.0",
     "@codemirror/search": "^6.0.0",
     "@codemirror/state": "^6.0.0",

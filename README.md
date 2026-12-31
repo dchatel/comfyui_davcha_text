@@ -31,6 +31,19 @@ pack.
 Read-only texts, the properties panel and the expanded editor of ComfyUI keep the core text
 area. The editor can be disabled in the settings, under *DavchaText*.
 
+### Snippets
+
+A snippet is a named text that can be inserted in any text widget.
+
+- To save one, select a text, press Ctrl+Space and accept "Save selection as snippet…".
+- To insert one, type the start of any word of its name, or press Ctrl+Space to see them all.
+- To change or delete them, use "Edit snippets…" in the settings.
+
+The settings, under DavchaText, also choose after how many letters the list opens by itself (3 by
+default, or never) and whether Tab, Enter or both accept a suggestion (Tab by default).
+
+The snippets are kept in `user/default/davcha_text/snippets.json` in the ComfyUI folder.
+
 ## Show Text
 
 **Show Text** (`davcha/text`) shows the text it receives, and keeps it in the workflow saved in
