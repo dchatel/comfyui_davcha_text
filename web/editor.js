@@ -1,7 +1,7 @@
 import { app } from "/scripts/app.js"
 import {
     Annotation, EditorState, EditorView, defaultKeymap, drawSelection, history, historyKeymap,
-    isolateHistory, keymap, placeholder, search, searchKeymap,
+    isolateHistory, keymap, placeholder, redo, search, searchKeymap,
 } from "./codemirror.js"
 
 // The core textarea stays in the page, hidden and in sync, since it is what ComfyUI and the other
@@ -65,6 +65,8 @@ function createState(textarea) {
             EditorView.lineWrapping,
             search({ top: true }),
             placeholder(textarea.placeholder),
+            // The history keymap only has it on Linux and macOS
+            keymap.of([{ key: "Mod-Shift-z", run: redo, preventDefault: true }]),
             // Ctrl+Enter queues the prompt
             keymap.of([...historyKeymap, ...searchKeymap, ...defaultKeymap.filter((k) => k.key !== "Mod-Enter")]),
             EditorView.contentAttributes.of(() => ({
