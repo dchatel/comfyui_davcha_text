@@ -24,7 +24,8 @@ pack.
   screen, is collapsed, or when the graph is undone.
 - A text changed by something else, such as an undo of the graph or another extension, is one
   more step that can be undone. Changes that extensions make only while queuing are left out.
-- Ctrl+F: find and replace. Alt+Up and Alt+Down: move lines. Ctrl+D: select the next occurrence.
+- Ctrl+F: find and replace. Ctrl+D: select the next occurrence.
+- Alt+Up and Alt+Down, or Ctrl+Shift+Up and Ctrl+Shift+Down: move lines.
 - Ctrl+Enter still queues the prompt.
 
 Read-only texts, the properties panel and the expanded editor of ComfyUI keep the core text
