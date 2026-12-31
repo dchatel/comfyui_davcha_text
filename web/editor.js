@@ -1,7 +1,7 @@
 import { app } from "/scripts/app.js"
 import {
     Annotation, EditorState, EditorView, defaultKeymap, drawSelection, history, historyKeymap,
-    isolateHistory, keymap, placeholder, redo, search, searchKeymap,
+    isolateHistory, keymap, moveLineDown, moveLineUp, placeholder, redo, search, searchKeymap,
 } from "./codemirror.js"
 
 // The core textarea stays in the page, hidden and in sync, since it is what ComfyUI and the other
@@ -69,6 +69,11 @@ function createState(textarea) {
             keymap.of([{ key: "Mod-Shift-z", run: redo, preventDefault: true }]),
             // Ctrl+Enter queues the prompt
             keymap.of([...historyKeymap, ...searchKeymap, ...defaultKeymap.filter((k) => k.key !== "Mod-Enter")]),
+            // Browser extensions can take Alt+Up and Alt+Down
+            keymap.of([
+                { key: "Mod-Shift-ArrowUp", run: moveLineUp, preventDefault: true },
+                { key: "Mod-Shift-ArrowDown", run: moveLineDown, preventDefault: true },
+            ]),
             EditorView.contentAttributes.of(() => ({
                 spellcheck: String(!!app.extensionManager.setting.get("Comfy.TextareaWidget.Spellcheck")),
             })),
