@@ -3,5 +3,6 @@ export { EditorView, drawSelection, keymap, placeholder, tooltips } from "@codem
 export { defaultKeymap, history, historyKeymap, isolateHistory, moveLineDown, moveLineUp, redo } from "@codemirror/commands"
 export { search, searchKeymap } from "@codemirror/search"
 export {
-    acceptCompletion, autocompletion, closeCompletion, currentCompletions, moveCompletionSelection, startCompletion,
+    acceptCompletion, autocompletion, closeCompletion, currentCompletions, moveCompletionSelection, pickedCompletion,
+    startCompletion,
 } from "@codemirror/autocomplete"

@@ -3,6 +3,7 @@ textarea[data-davcha-text] {
 }
 
 .davcha-text {
+    position: relative;
     display: flex;
     flex: 1 1 0;
     min-height: 0;
@@ -14,6 +15,50 @@ textarea[data-davcha-text] {
 
 .davcha-text[hidden] {
     display: none;
+}
+
+.davcha-text-options {
+    position: absolute;
+    right: 16px;
+    bottom: 4px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--comfy-menu-bg);
+    font-size: 11px;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.davcha-text-hover .davcha-text-options {
+    display: flex;
+}
+
+.davcha-text-options label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.davcha-text-options input {
+    margin: 0;
+}
+
+.davcha-text-options button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.davcha-text-options button:hover {
+    text-decoration: underline;
 }
 
 .davcha-text-classic {

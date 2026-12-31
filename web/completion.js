@@ -4,6 +4,7 @@ import {
     startCompletion, tooltips,
 } from "./codemirror.js"
 import { openDialog } from "./dialog.js"
+import { getField, getOption } from "./fields.js"
 import { addSnippet, snippets } from "./snippets.js"
 import { MIN_USES, wordSettings, words } from "./words.js"
 
@@ -80,7 +81,7 @@ function suggest(context) {
     }
     const typed = state.sliceDoc(state.doc.lineAt(pos).from, pos).match(WORD)?.[0] ?? ""
     const minimum = setting(AUTO_OPEN)
-    if (!explicit && (!minimum || typed.length < minimum)) return null
+    if (!explicit && (!minimum || typed.length < minimum || !getOption(getField(context.view), "autocomplete"))) return null
 
     // Any word of the name can be typed
     const start = typed.toLowerCase()

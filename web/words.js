@@ -2,13 +2,14 @@ import { app } from "/scripts/app.js"
 import { api } from "/scripts/api.js"
 import { readFile, showError, writeFile } from "./files.js"
 
-// The words of the prompts. "uses" is the number of different texts of its source with the word.
-// "source" is "Generated" for a word only seen in Show Text, "Typed" otherwise.
+// The words typed in the editors, "Typed", and those only seen in Show Text, "Generated". "uses" is
+// the number of prompts a word was typed for, or of different generated texts with it.
 
 const FILE = "words.json"
 const LEARN = "DavchaText.LearnWords"
 const MIN_LENGTH = 4
 const MAX_TEXTS = 2000
+const MAX_QUEUED = 200
 
 export const MIN_USES = 2 // leaves out most of the typing mistakes
 
@@ -17,7 +18,7 @@ export const wordSettings = [
         id: LEARN,
         category: ["DavchaText", "Suggestions", "LearnWords"],
         name: "Learn words",
-        tooltip: "Typed: from the prompts that are queued. Generated: from Show Text.",
+        tooltip: "Typed: when a prompt is queued, the words typed for it. Generated: from Show Text.",
         type: "combo",
         options: [
             { text: "Never", value: "never" },
@@ -29,11 +30,13 @@ export const wordSettings = [
 ]
 
 export let words = [] // { word, source, uses }
-let texts = {} // hash of a text already counted -> its source
+let texts = [] // hashes of the generated texts already counted, the oldest first
+const typed = new Map() // key of a field -> words typed in it since they were last learned
+let queued = [] // texts of the last queued prompts
 let pending = Promise.resolve()
 
 export async function loadWords() {
-    const data = await readFile(FILE, { words: [], texts: {} })
+    const data = await readFile(FILE, { words: [], texts: [] })
     words = data.words
     texts = data.texts
 }
@@ -77,46 +80,46 @@ function wordsOf(text) {
     return result
 }
 
-function learnText(text, source, known) {
-    const id = hash(text.trim())
-    const before = texts[id]
-    if (before === source || before === "Typed") return false
-    delete texts[id] // the oldest ones come first
-    texts[id] = source
-    for (const [key, word] of wordsOf(text)) {
+const entries = () => new Map(words.map((entry) => [entry.word.toLowerCase(), entry]))
+
+function learn(known, found, source) {
+    for (const [key, word] of found) {
         let entry = known.get(key)
-        if (!entry && before) continue // deleted since
         if (!entry) {
             entry = { word, source, uses: 0 }
             known.set(key, entry)
             words.push(entry)
         }
-        const counted = entry.source === before
         if (source === "Typed") entry.source = source
-        // Show Text often has the prompt that was just typed, with a few changes: don't count it twice
-        if (!counted && entry.source === source) entry.uses++
+        if (entry.source === source) entry.uses++
         if (word === key) entry.word = word
     }
-    return true
-}
-
-function learn(list, source) {
-    const setting = app.extensionManager.setting.get(LEARN)
-    if (setting === "never" || (source === "Generated" && setting !== "both")) return
-    list = list.filter((text) => text.trim())
-    if (!list.length) return
-    change(() => {
-        const known = new Map(words.map((entry) => [entry.word.toLowerCase(), entry]))
-        const changed = list.filter((text) => learnText(text, source, known)).length > 0
-        const ids = Object.keys(texts)
-        for (const id of ids.slice(0, Math.max(0, ids.length - MAX_TEXTS))) delete texts[id]
-        return changed
-    }).catch(showError)
 }
 
 export function learnGenerated(list) {
-    learn(list, "Generated")
+    if (app.extensionManager.setting.get(LEARN) !== "both") return
+    change(() => {
+        const known = entries()
+        const added = list.map((text) => text.trim()).filter((text) => text && !texts.includes(hash(text)))
+        for (const text of new Set(added)) {
+            // Only what is new: Show Text may just repeat a text of the prompt
+            const generated = queued.toSorted((a, b) => b.length - a.length).reduce((rest, own) => rest.replaceAll(own, " "), text)
+            learn(known, wordsOf(generated), "Generated")
+            texts.push(hash(text))
+        }
+        texts = texts.slice(-MAX_TEXTS)
+        return added.length > 0
+    }).catch(showError)
 }
+
+// Called for each change made by typing, with the changed part of the text and the words around it
+export function addTyped(key, text) {
+    if (app.extensionManager.setting.get(LEARN) === "never") return
+    if (!typed.has(key)) typed.set(key, new Set())
+    for (const word of wordsOf(text).keys()) typed.get(key).add(word)
+}
+
+export const forgetTyped = (key) => typed.delete(key)
 
 function multilineTexts(prompt) {
     const result = []
@@ -130,11 +133,30 @@ function multilineTexts(prompt) {
     return result
 }
 
+// The typed words that are still there when the prompt is queued
+function learnTyped(prompt) {
+    const own = multilineTexts(prompt).map((text) => text.trim()).filter((text) => text.length >= MIN_LENGTH)
+    queued = [...new Set([...own, ...queued])].slice(0, MAX_QUEUED)
+    const present = new Map(own.flatMap((text) => [...wordsOf(text)]))
+    const found = new Map()
+    for (const fieldWords of typed.values()) {
+        for (const key of fieldWords) {
+            if (!present.has(key)) continue
+            found.set(key, present.get(key))
+            fieldWords.delete(key)
+        }
+    }
+    if (!found.size) return
+    change(() => {
+        learn(entries(), found, "Typed")
+        return true
+    }).catch(showError)
+}
+
 export function learnQueuedPrompts() {
     const queuePrompt = api.queuePrompt
-    api.queuePrompt = async function (number, data) {
-        const result = await queuePrompt.apply(this, arguments)
-        learn(multilineTexts(data.output), "Typed")
-        return result
+    api.queuePrompt = function (number, data) {
+        learnTyped(data.output) // before Show Text gets the same words
+        return queuePrompt.apply(this, arguments)
     }
 }

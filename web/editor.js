@@ -1,11 +1,13 @@
 import { app } from "/scripts/app.js"
 import {
     Annotation, EditorState, EditorView, defaultKeymap, drawSelection, history, historyKeymap,
-    isolateHistory, keymap, moveLineDown, moveLineUp, placeholder, redo, search, searchKeymap,
+    isolateHistory, keymap, moveLineDown, moveLineUp, pickedCompletion, placeholder, redo, search, searchKeymap,
 } from "./codemirror.js"
 import { completion, completionSettings } from "./completion.js"
+import { openDialog } from "./dialog.js"
+import { getOption, setField, setOption } from "./fields.js"
 import { loadSnippets } from "./snippets.js"
-import { learnQueuedPrompts, loadWords } from "./words.js"
+import { addTyped, forgetTyped, learnQueuedPrompts, loadWords } from "./words.js"
 
 // The core textarea stays in the page, hidden and in sync, since it is what ComfyUI and the other
 // extensions read and write. The editor is placed right after it.
@@ -24,18 +26,19 @@ let prompting = 0
 let ready = false
 
 // Identifies the widget of a textarea, whichever element shows it. Undefined outside the graph.
-function widgetKey(textarea) {
+function findField(textarea) {
+    const field = (nodeId, name) => ({ key: `${graph.id}:${nodeId}:${name}`, nodeId, name })
     const graph = app.canvas.graph
     if (!graph) return
     const host = textarea.closest("[data-node-id]")
     if (host) {
         const name = textarea.closest("[data-widget-name]")?.dataset.widgetName
         const inGraph = document.getElementById("graph-canvas-container")?.contains(host)
-        return inGraph && name !== undefined ? `${graph.id}:${host.dataset.nodeId}:${name}` : undefined
+        return inGraph && name !== undefined ? field(host.dataset.nodeId, name) : undefined
     }
     for (const node of graph.nodes) {
         const widget = node.widgets?.find((w) => w.element === textarea)
-        if (widget) return `${graph.id}:${node.id}:${widget.name}`
+        if (widget) return field(node.id, widget.name)
     }
 }
 
@@ -87,9 +90,9 @@ function createState(textarea) {
 }
 
 class Editor {
-    constructor(textarea, key) {
+    constructor(textarea, field) {
         this.textarea = textarea
-        this.key = key
+        this.field = field
         this.inVueNode = !textarea.classList.contains("comfy-multiline-input")
 
         const style = getComputedStyle(textarea)
@@ -102,10 +105,12 @@ class Editor {
         this.element.style.setProperty("--davcha-text-padding", style.padding)
 
         // When the graph is reloaded, the new textarea may come before the old one goes
-        const previous = [...editors.values()].find((e) => e.key === key)
-        const state = previous?.view.state ?? savedStates.get(key) ?? createState(textarea)
+        const previous = [...editors.values()].find((e) => e.field.key === field.key)
+        const state = previous?.view.state ?? savedStates.get(field.key) ?? createState(textarea)
         this.view = new EditorView({ state, parent: this.element })
         editorOfView.set(this.view, this)
+        setField(this.view, field)
+        this.addOptions()
         this.listen()
         this.attributes = new MutationObserver(() => this.place())
         this.attributes.observe(textarea, { attributes: true, attributeFilter: ["readonly", "disabled"] })
@@ -119,6 +124,61 @@ class Editor {
         this.textarea.toggleAttribute("data-davcha-text", editable)
         this.element.hidden = !editable
         if (this.element.previousSibling !== this.textarea) this.textarea.after(this.element)
+    }
+
+    // Shown when the mouse moves over the field, and hidden while typing
+    addOptions() {
+        const { element, field } = this
+        const boxes = [["autocomplete", "Autocomplete"], ["learn", "Learn"]].map(([option, text]) => {
+            const label = document.createElement("label")
+            const box = document.createElement("input")
+            box.type = "checkbox"
+            box.tabIndex = -1
+            box.onchange = () => {
+                setOption(field, option, box.checked)
+                if (option === "learn" && !box.checked) forgetTyped(field.key)
+            }
+            label.append(box, text)
+            return { option, label, box }
+        })
+        const edit = document.createElement("button")
+        edit.type = "button"
+        edit.tabIndex = -1
+        edit.textContent = "Edit…"
+        edit.title = "Edit snippets and words"
+        edit.onclick = openDialog
+
+        const options = document.createElement("div")
+        options.className = "davcha-text-options"
+        options.append(...boxes.map(({ label }) => label), edit)
+        options.addEventListener("mousedown", (e) => e.preventDefault()) // keeps the focus in the text
+        element.append(options)
+        let position
+        element.addEventListener("pointermove", (e) => {
+            // The browser also sends it when the page changes under a mouse that doesn't move
+            const moved = position !== (position = `${e.clientX},${e.clientY}`)
+            if (!moved || element.classList.contains("davcha-text-hover")) return
+            for (const { option, box } of boxes) box.checked = getOption(field, option)
+            element.classList.add("davcha-text-hover")
+        })
+        const hide = () => element.classList.remove("davcha-text-hover")
+        element.addEventListener("pointerleave", hide)
+        for (const type of ["keydown", "input"]) this.view.contentDOM.addEventListener(type, hide)
+    }
+
+    // Only the words made by typing, not what is pasted, loaded or in a snippet
+    onTyping(transaction) {
+        const picked = transaction.annotation(pickedCompletion)
+        if (picked ? picked.detail === "Snippet" : !transaction.isUserEvent("input.type")) return
+        if (!getOption(this.field, "learn")) return
+        const doc = transaction.newDoc
+        transaction.changes.iterChangedRanges((fromA, toA, from, to) => {
+            const text = doc.sliceString(from, to)
+            // The rest of the word, when it is typed in one
+            const before = /^\p{L}/u.test(text) ? doc.sliceString(doc.lineAt(from).from, from).match(/[\p{L}\p{M}\p{N}_-]*$/u)[0] : ""
+            const after = /\p{L}$/u.test(text) ? doc.sliceString(to, doc.lineAt(to).to).match(/^[\p{L}\p{M}\p{N}_-]*/u)[0] : ""
+            addTyped(this.field.key, before + text + after)
+        })
     }
 
     listen() {
@@ -159,6 +219,7 @@ class Editor {
 
     onUpdate(update) {
         if (!update.docChanged || update.transactions.some((t) => t.annotation(fromTextarea))) return
+        update.transactions.forEach((t) => this.onTyping(t))
         nativeValue.set.call(this.textarea, update.state.doc.toString())
         this.textarea.dispatchEvent(new Event("input", { bubbles: true }))
     }
@@ -192,7 +253,7 @@ class Editor {
     }
 
     remove() {
-        savedStates.set(this.key, this.view.state)
+        savedStates.set(this.field.key, this.view.state)
         this.attributes.disconnect()
         this.view.destroy()
         this.element.remove()
@@ -207,10 +268,10 @@ function removeEditor(textarea) {
 }
 
 function addEditor(textarea) {
-    const key = editors.has(textarea) ? undefined : widgetKey(textarea)
-    if (key === undefined) return
+    const field = editors.has(textarea) ? undefined : findField(textarea)
+    if (!field) return
     watchWrites(textarea)
-    editors.set(textarea, new Editor(textarea, key))
+    editors.set(textarea, new Editor(textarea, field))
 }
 
 function onPageChange(mutations) {
