@@ -98,14 +98,13 @@ function suggestWords(typed, phrases, atStart) {
     const options = []
     const start = typed.toLowerCase()
     for (const { word, source, uses } of words) {
-        const key = word.toLowerCase()
         const common = { detail: source, uses, sortable: true }
-        if (source === "Typed" && (findTag(key) || key.includes(" "))) {
-            const phrase = phrases.find((p) => atStart ? key.startsWith(p.key) : hasStart(key, p.key))
+        if (source === "Typed" && (findTag(word) || word.includes(" "))) {
+            const phrase = phrases.find((p) => atStart ? word.startsWith(p.key) : hasStart(word, p.key))
             if (!phrase) continue
-            const label = key.startsWith(phrase.key) ? withCapital(word, phrase.typed) : word
+            const label = word.startsWith(phrase.key) ? withCapital(word, phrase.typed) : word
             options.push({ ...common, label, apply: insert(escape(label), phrase) })
-        } else if (typed && !atStart && uses >= MIN_USES && word.length >= typed.length + 2 && key.startsWith(start)) {
+        } else if (typed && !atStart && uses >= MIN_USES && word !== start && word.startsWith(start)) {
             options.push({ ...common, label: withCapital(word, typed) })
         }
     }

@@ -31,7 +31,7 @@ export const wordSettings = [
     },
 ]
 
-export let words = [] // { word, source, uses }
+export let words = [] // { word, source, uses }, in lower case
 let texts = [] // hashes of the generated texts already counted, the oldest first
 const typed = new Map() // key of a field -> tokens typed in it since they were last learned
 let queued = [] // texts of the last queued prompts
@@ -39,7 +39,7 @@ let pending = Promise.resolve()
 
 export async function loadWords() {
     const data = await readFile(FILE, { words: [], texts: [] })
-    words = data.words
+    words = data.words.map((entry) => ({ ...entry, word: entry.word.toLowerCase() }))
     texts = data.texts
 }
 
@@ -78,30 +78,26 @@ function tokensOf(text) {
 }
 
 function wordsOf(text) {
-    const result = new Map() // lower case -> as written
+    const result = new Set()
     for (const [token] of text.replace(/<[^>\n]*>/g, " ").matchAll(TOKEN)) {
-        const word = token.replace(/^[_-]+|[_-]+$/g, "")
-        const key = word.toLowerCase()
-        if (word.length < MIN_LENGTH || /\p{N}/u.test(word)) continue
-        // A capital may only come from the start of a sentence
-        if (!result.has(key) || word === key) result.set(key, word)
+        const word = token.replace(/^[_-]+|[_-]+$/g, "").toLowerCase()
+        if (word.length >= MIN_LENGTH && !/\p{N}/u.test(word)) result.add(word)
     }
     return result
 }
 
-const entries = () => new Map(words.map((entry) => [entry.word.toLowerCase(), entry]))
+const entries = () => new Map(words.map((entry) => [entry.word, entry]))
 
 function learn(known, found, source) {
-    for (const [key, word] of found) {
-        let entry = known.get(key)
+    for (const word of found) {
+        let entry = known.get(word)
         if (!entry) {
             entry = { word, source, uses: 0 }
-            known.set(key, entry)
+            known.set(word, entry)
             words.push(entry)
         }
         if (source === "Typed") entry.source = source
         if (entry.source === source) entry.uses++
-        if (word === key) entry.word = word
     }
 }
 
@@ -156,28 +152,28 @@ function tagAt(text, tokens, i) {
 function typedIn(text, fieldTokens) {
     const clean = text.replace(/<[^>\n]*>/g, " ").replace(/\\([()])/g, "$1")
     const tokens = tokensOf(clean)
-    const found = new Map()
+    const found = new Set()
     const others = []
     for (let i = 0; i < tokens.length;) {
         const { name, size } = tagAt(clean, tokens, i) ?? { size: 1 }
         if (tokens.slice(i, i + size).every(({ key }) => fieldTokens.has(key))) {
-            if (name) found.set(name.toLowerCase(), name)
+            if (name) found.add(name.toLowerCase())
             else others.push(clean.slice(tokens[i].from, tokens[i].to))
         }
         i += size
     }
-    return { found: new Map([...wordsOf(others.join(" ")), ...found]), tokens }
+    return { found: [...wordsOf(others.join(" ")), ...found], tokens }
 }
 
 // The typed words that are still there when the prompt is queued
 function learnTyped(prompt) {
     const own = multilineTexts(prompt).map((text) => text.trim()).filter((text) => text.length >= MIN_LENGTH)
     queued = [...new Set([...own, ...queued])].slice(0, MAX_QUEUED)
-    const found = new Map()
+    const found = new Set()
     for (const fieldTokens of typed.values()) {
         const results = own.map((text) => typedIn(text, fieldTokens))
         for (const result of results) {
-            for (const [key, word] of result.found) found.set(key, word)
+            for (const word of result.found) found.add(word)
             for (const { key } of result.tokens) fieldTokens.delete(key)
         }
     }
