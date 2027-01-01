@@ -4,5 +4,5 @@ export { defaultKeymap, history, historyKeymap, isolateHistory, moveLineDown, mo
 export { search, searchKeymap } from "@codemirror/search"
 export {
     acceptCompletion, autocompletion, closeCompletion, currentCompletions, moveCompletionSelection, pickedCompletion,
-    startCompletion,
+    setSelectedCompletion, startCompletion,
 } from "@codemirror/autocomplete"

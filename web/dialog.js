@@ -101,7 +101,7 @@ function wordTab() {
         content: element("section", {},
             element("div", { className: "davcha-text-toolbar" }, search, source, remove),
             element("div", { className: "davcha-text-scroll" }, table),
-            element("p", { textContent: `Uses: the number of prompts the word was typed for, or of generated texts with it. It is suggested from ${MIN_USES} uses.` })),
+            element("p", { textContent: `Uses: the number of prompts the word was typed for, or of generated texts with it. It is suggested from ${MIN_USES} uses, or from the first for a booru tag.` })),
         changed: () => removed.size > 0,
         emptyField: () => undefined,
         save: () => removeWords(removed),

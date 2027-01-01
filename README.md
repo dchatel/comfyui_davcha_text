@@ -74,6 +74,20 @@ learned: typed and generated words, typed ones, or none.
 The snippets and the words stay on this machine, in `user/default/davcha_text/` in the ComfyUI
 folder.
 
+#### Danbooru and e621 tags
+
+"Danbooru tags" and "e621 tags" in the settings add the tags of these sites to the list, without
+underscores. Both are off by default. The tags are files of this pack: nothing is downloaded.
+
+- Any word of a tag can be typed: `hair` finds `long hair`, and `long h` too. The exact tag comes
+  first, then the most used ones, then those with a matching alias, shown as `hires → highres`.
+- They come after the snippets and the words. "Maximum number of tags" limits them, 100 by default.
+- Parentheses are escaped, as in `fate \(series\)`, so that they don't change the weight.
+- In a text with "Learn" on, a typed or accepted tag is learned whole, and is "Typed" from its first
+  use.
+
+Tags that sexualize minors are left out.
+
 #### References
 
 After `<`, the list has the names that some models give to their references: `<Picture 1>`,
@@ -98,6 +112,10 @@ npm install
 npm run build
 ```
 
+`web/booru/` is built by `booru/build.py` from the `danbooru.csv` and `e621.csv` of
+[a1111-sd-webui-tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete).
+
 ## License
 
-MIT. `web/codemirror.js` contains CodeMirror 6, also under the MIT license.
+MIT. `web/codemirror.js` contains CodeMirror 6, also under the MIT license,
+and `web/booru/` the tag lists of a1111-sd-webui-tagcomplete, whose MIT license is next to them.

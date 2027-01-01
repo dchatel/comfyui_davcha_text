@@ -1,5 +1,6 @@
 import { app } from "/scripts/app.js"
 import { api } from "/scripts/api.js"
+import { findTag } from "./booru.js"
 import { isEnabled } from "./fields.js"
 import { readFile, showError, writeFile } from "./files.js"
 
@@ -32,7 +33,7 @@ export const wordSettings = [
 
 export let words = [] // { word, source, uses }
 let texts = [] // hashes of the generated texts already counted, the oldest first
-const typed = new Map() // key of a field -> words typed in it since they were last learned
+const typed = new Map() // key of a field -> tokens typed in it since they were last learned
 let queued = [] // texts of the last queued prompts
 let pending = Promise.resolve()
 
@@ -69,9 +70,16 @@ function hash(text) {
     return (a >>> 0).toString(36) + (b >>> 0).toString(36)
 }
 
+const TOKEN = /[\p{L}\p{M}\p{N}_-]+/gu
+const MAX_TAG_TOKENS = 8
+
+function tokensOf(text) {
+    return [...text.matchAll(TOKEN)].map(({ 0: token, index }) => ({ key: token.toLowerCase(), from: index, to: index + token.length }))
+}
+
 function wordsOf(text) {
     const result = new Map() // lower case -> as written
-    for (const [token] of text.replace(/<[^>\n]*>/g, " ").matchAll(/[\p{L}\p{M}\p{N}_-]+/gu)) {
+    for (const [token] of text.replace(/<[^>\n]*>/g, " ").matchAll(TOKEN)) {
         const word = token.replace(/^[_-]+|[_-]+$/g, "")
         const key = word.toLowerCase()
         if (word.length < MIN_LENGTH || /\p{N}/u.test(word)) continue
@@ -117,7 +125,7 @@ export function learnGenerated(list) {
 export function addTyped(key, text) {
     if (!isEnabled() || app.extensionManager.setting.get(LEARN) === "never") return
     if (!typed.has(key)) typed.set(key, new Set())
-    for (const word of wordsOf(text).keys()) typed.get(key).add(word)
+    for (const token of tokensOf(text)) typed.get(key).add(token.key)
 }
 
 export const forgetTyped = (key) => typed.delete(key)
@@ -134,17 +142,43 @@ function multilineTexts(prompt) {
     return result
 }
 
+// The longest booru tag from a token, as { name, size }
+function tagAt(text, tokens, i) {
+    for (let size = Math.min(MAX_TAG_TOKENS, tokens.length - i); size; size--) {
+        const { to } = tokens[i + size - 1]
+        const found = text.slice(tokens[i].from, to)
+        const tag = findTag(found) ?? (text[to] === ")" ? findTag(found + ")") : undefined)
+        if (tag && tag.name.length > 2) return { name: tag.name, size }
+    }
+}
+
+// The typed words and tags of a text. A tag is learned whole, and only if all of it was typed.
+function typedIn(text, fieldTokens) {
+    const clean = text.replace(/<[^>\n]*>/g, " ").replace(/\\([()])/g, "$1")
+    const tokens = tokensOf(clean)
+    const found = new Map()
+    const others = []
+    for (let i = 0; i < tokens.length;) {
+        const { name, size } = tagAt(clean, tokens, i) ?? { size: 1 }
+        if (tokens.slice(i, i + size).every(({ key }) => fieldTokens.has(key))) {
+            if (name) found.set(name.toLowerCase(), name)
+            else others.push(clean.slice(tokens[i].from, tokens[i].to))
+        }
+        i += size
+    }
+    return { found: new Map([...wordsOf(others.join(" ")), ...found]), tokens }
+}
+
 // The typed words that are still there when the prompt is queued
 function learnTyped(prompt) {
     const own = multilineTexts(prompt).map((text) => text.trim()).filter((text) => text.length >= MIN_LENGTH)
     queued = [...new Set([...own, ...queued])].slice(0, MAX_QUEUED)
-    const present = new Map(own.flatMap((text) => [...wordsOf(text)]))
     const found = new Map()
-    for (const fieldWords of typed.values()) {
-        for (const key of fieldWords) {
-            if (!present.has(key)) continue
-            found.set(key, present.get(key))
-            fieldWords.delete(key)
+    for (const fieldTokens of typed.values()) {
+        const results = own.map((text) => typedIn(text, fieldTokens))
+        for (const result of results) {
+            for (const [key, word] of result.found) found.set(key, word)
+            for (const { key } of result.tokens) fieldTokens.delete(key)
         }
     }
     if (!found.size || !isEnabled()) return

@@ -175,8 +175,8 @@ class Editor {
         transaction.changes.iterChangedRanges((fromA, toA, from, to) => {
             const text = doc.sliceString(from, to)
             // The rest of the word, when it is typed in one
-            const before = /^\p{L}/u.test(text) ? doc.sliceString(doc.lineAt(from).from, from).match(/[\p{L}\p{M}\p{N}_-]*$/u)[0] : ""
-            const after = /\p{L}$/u.test(text) ? doc.sliceString(to, doc.lineAt(to).to).match(/^[\p{L}\p{M}\p{N}_-]*/u)[0] : ""
+            const before = /^[\p{L}\p{N}]/u.test(text) ? doc.sliceString(doc.lineAt(from).from, from).match(/[\p{L}\p{M}\p{N}_-]*$/u)[0] : ""
+            const after = /[\p{L}\p{N}]$/u.test(text) ? doc.sliceString(to, doc.lineAt(to).to).match(/^[\p{L}\p{M}\p{N}_-]*/u)[0] : ""
             addTyped(this.field.key, before + text + after)
         })
     }
